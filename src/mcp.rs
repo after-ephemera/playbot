@@ -171,7 +171,7 @@ async fn dispatch_tool(name: &str, args: &Value, db: &Database) -> Value {
                     return json!({"lyrics": lyrics, "source": "cache"});
                 }
                 let lc = LyricsClient::new();
-                match lc.get_lyrics(&cached.track_name, &cached.artist_name).await {
+                match lc.get_lyrics(&cached).await {
                     Ok(lyrics) => json!({"lyrics": lyrics, "source": "live"}),
                     Err(e) => json!({"error": e.to_string()}),
                 }

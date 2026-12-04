@@ -328,10 +328,7 @@ async fn handle_now_playing(cli: Cli, config: config::Config, db: db::Database) 
     let lyrics_client = lyrics::LyricsClient::new();
     // A lyrics outage shouldn't hide the now-playing info. Cache without
     // lyrics so the next run retries the fetch.
-    let lyric_text = match lyrics_client
-        .get_lyrics(&track_info.track_name, &track_info.artist_name)
-        .await
-    {
+    let lyric_text = match lyrics_client.get_lyrics(&track_info).await {
         Ok(text) => Some(text),
         Err(e) => {
             eprintln!("⚠️  Could not fetch lyrics: {:#}", e);
