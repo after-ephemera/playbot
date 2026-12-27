@@ -5,6 +5,7 @@ mod lyrics;
 mod mcp;
 mod spotify;
 mod tui;
+mod web;
 
 use anyhow::Result;
 use clap::Parser;
@@ -50,6 +51,11 @@ struct Cli {
     #[arg(long)]
     daemon: bool,
 
+    /// With --daemon: don't serve MCP on stdio (for launchd/background use,
+    /// where stdin is closed)
+    #[arg(long)]
+    no_mcp: bool,
+
     /// Poll interval for daemon mode in seconds (default: 5)
     #[arg(long, default_value = "5")]
     poll: u64,
@@ -57,6 +63,15 @@ struct Cli {
     /// Expose playbot as an MCP server over stdio
     #[arg(long)]
     serve: bool,
+
+    /// Launch the local web UI (http://127.0.0.1:<port>). With --daemon, serve
+    /// it alongside the poller.
+    #[arg(short, long)]
+    web: bool,
+
+    /// Port for the web UI (default: 7878)
+    #[arg(long, default_value = "7878")]
+    port: u16,
 
     /// Output results as JSON (for agent/script use)
     #[arg(short = 'j', long)]
@@ -125,10 +140,18 @@ fn migrate_database(config: &config::Config) -> Result<()> {
 
 async fn dispatch(cli: Cli, config: config::Config, db: db::Database) -> Result<()> {
     if cli.daemon {
-        return daemon::run(&config.database.path, cli.poll).await;
+        let opts = daemon::Options {
+            poll_secs: cli.poll,
+            mcp: !cli.no_mcp,
+            web_port: cli.web.then_some(cli.port),
+        };
+        return daemon::run(&config.database.path, opts).await;
     }
     if cli.serve {
         return mcp::serve(db).await;
+    }
+    if cli.web {
+        return web::serve(db, cli.port).await;
     }
     if cli.browse {
         return tui::run(db);
