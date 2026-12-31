@@ -92,7 +92,7 @@ impl Query {
             title: track.track_name.clone(),
             artist: track.artist_name.clone(),
             album: track.album_name.clone(),
-            duration_secs: (track.duration_ms > 0).then(|| track.duration_ms as f64 / 1000.0),
+            duration_secs: (track.duration_ms > 0).then_some(track.duration_ms as f64 / 1000.0),
         }
     }
 }
