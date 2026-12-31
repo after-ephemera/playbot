@@ -4,27 +4,76 @@ use std::time::{Duration, Instant};
 use crate::db::Database;
 use crate::mcp;
 use crate::spotify::SpotifyClient;
+use crate::web;
 
-/// Run the daemon and MCP server together.
+/// What the daemon runs alongside its poll loop.
+pub struct Options {
+    pub poll_secs: u64,
+    /// Serve MCP on stdio. Off for launchd, where stdin is `/dev/null` and
+    /// the MCP server would see EOF and stop the daemon immediately.
+    pub mcp: bool,
+    /// Also serve the web UI on this port.
+    pub web_port: Option<u16>,
+}
+
+/// Run the poll loop plus the optional MCP and web servers.
 ///
-/// The poll loop records play events to the database while the MCP server
-/// concurrently serves JSON-RPC requests on stdio. Both stop on Ctrl-C or
-/// when stdin closes.
-pub async fn run(db_path: &str, poll_secs: u64) -> Result<()> {
-    eprintln!(
-        "🎧 Playbot daemon + MCP server started (polling every {}s). Ctrl-C to stop.",
-        poll_secs
-    );
+/// The poll loop records play events to the database. Everything stops on
+/// Ctrl-C, SIGTERM (`launchctl bootout`), or when any part exits (e.g. the
+/// MCP server seeing stdin close).
+pub async fn run(db_path: &str, opts: Options) -> Result<()> {
+    let mut parts = vec![format!("polling every {}s", opts.poll_secs)];
+    if opts.mcp {
+        parts.push("MCP on stdio".into());
+    }
+    if let Some(port) = opts.web_port {
+        parts.push(format!("web UI on http://127.0.0.1:{port}"));
+    }
+    eprintln!("🎧 Playbot daemon started ({}).", parts.join(", "));
 
-    let mcp_db = Database::new(db_path)?;
+    let mcp = async {
+        match opts.mcp {
+            true => mcp::serve(Database::new(db_path)?).await,
+            false => std::future::pending().await,
+        }
+    };
+    let web = async {
+        match opts.web_port {
+            Some(port) => web::serve(Database::new(db_path)?, port).await,
+            None => std::future::pending().await,
+        }
+    };
 
     tokio::select! {
-        r = poll_loop(db_path, poll_secs) => r,
-        r = mcp::serve(mcp_db) => r,
-        _ = tokio::signal::ctrl_c() => {
-            eprintln!("\n🛑 Daemon stopped.");
+        r = poll_loop(db_path, opts.poll_secs) => r,
+        r = mcp => r,
+        r = web => r,
+        _ = shutdown_signal() => {
+            eprintln!("🛑 Daemon stopped.");
             Ok(())
         }
+    }
+}
+
+async fn shutdown_signal() {
+    #[cfg(unix)]
+    {
+        use tokio::signal::unix::{signal, SignalKind};
+        match signal(SignalKind::terminate()) {
+            Ok(mut term) => {
+                tokio::select! {
+                    _ = tokio::signal::ctrl_c() => {}
+                    _ = term.recv() => {}
+                }
+            }
+            Err(_) => {
+                let _ = tokio::signal::ctrl_c().await;
+            }
+        }
+    }
+    #[cfg(not(unix))]
+    {
+        let _ = tokio::signal::ctrl_c().await;
     }
 }
 

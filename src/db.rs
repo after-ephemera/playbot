@@ -10,7 +10,7 @@ pub struct Database {
 }
 
 /// Full track information stored in the cache.
-#[derive(Debug, Serialize)]
+#[derive(Debug, Clone, Serialize)]
 pub struct TrackInfo {
     pub track_id: String,
     pub track_name: String,
@@ -75,6 +75,9 @@ impl Database {
     pub fn new(path: &str) -> Result<Self> {
         let conn =
             Connection::open(path).with_context(|| format!("Failed to open database: {}", path))?;
+        // The daemon's poller and web server hold separate connections; wait
+        // for a competing writer instead of failing with SQLITE_BUSY.
+        conn.busy_timeout(std::time::Duration::from_secs(5))?;
 
         Ok(Self { conn })
     }

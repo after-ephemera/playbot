@@ -70,7 +70,42 @@ pb
 - `-s, --search <QUERY>`: Search database by song title or artist name
 - `--recent`: Show recently queried songs
 - `-n, --count`: Count total tracks in database
+- `-w, --web`: Launch the local web UI at http://127.0.0.1:7878 (change with `--port`); with `--daemon`, serve it alongside the poller
+- `--daemon`: Poll Spotify and log plays (also serves MCP on stdio unless `--no-mcp`)
 - `-h, --help`: Print help information
+
+### Web UI
+
+```bash
+pb --web            # then open http://127.0.0.1:7878
+pb --web --port 9000
+```
+
+A local-only (bound to `127.0.0.1`) browser UI with three views:
+
+- **Now Playing** — artwork, live progress, play/pause/next/previous controls, and lyrics (fetched automatically the first time a track is seen)
+- **Library** — search and browse every cached track, view details, and fetch lyrics for tracks that don't have them yet
+- **Stats** — top tracks, top artists, and daily listening for the last 7/30/90/365 days (needs `pb --daemon` running to log plays)
+
+Pick from 34 themes with the theme button in the header (scrollable, grouped, with a filter box), or press **T** / **Shift+T** to cycle:
+
+- **Signature:** Amber, Liquid Glass, Total Dark, Paper, Terminal, Vaporwave, Fjord, Neon Night, Forest, Sunset, High Contrast, Brutalist, Ambient (colors sampled from the current album art), Vinyl (the cover spins like a record), Arctic
+- **Editor classics:** Dracula, Solarized Dark, Solarized Light, Gruvbox, Monokai, One Dark, Catppuccin Mocha, Catppuccin Latte, Tokyo Night, Rosé Pine, Everforest, Kanagawa, Night Owl
+- **Mood:** Synthwave, Cyberpunk, Sakura, Deep Sea, Retro Desktop, E-Ink
+
+The tab icon follows the theme's accent color and shows equalizer bars while music plays. Your choice is remembered per browser.
+
+### Run in the background (launchd)
+
+Keep the daemon running at all times — logging plays and serving the web UI — as a macOS login agent:
+
+```bash
+cargo install --path .              # the service runs the installed `pb`
+scripts/service.sh install          # starts now and at every login; web UI on :7878
+scripts/service.sh status           # / logs / restart / uninstall
+```
+
+The plist template lives at `contrib/launchd/com.playbot.daemon.plist`. It runs `pb --daemon --no-mcp --web`, restarts automatically if it exits, and logs to `~/.pb/logs/daemon.log`. Use `--port N` with `install` to change the port, and `scripts/service.sh restart` after reinstalling `pb`. The first time it runs, macOS may ask whether `pb` can control Spotify. Allow it, or the daemon can't see what's playing.
 
 ### Examples
 

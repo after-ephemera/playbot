@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  launchd user agent: keeps `pb --daemon` running in the background, logging
+  plays to the playbot database and serving the web UI on localhost.
+
+  Install with `scripts/service.sh install` (fills in the __PLACEHOLDERS__),
+  or copy to ~/Library/LaunchAgents/ by hand after replacing them.
+-->
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>__LABEL__</string>
+
+    <key>ProgramArguments</key>
+    <array>
+        <string>__PB_BIN__</string>
+        <string>--daemon</string>
+        <!-- launchd gives the agent no stdin, so the stdio MCP server must be off. -->
+        <string>--no-mcp</string>
+        <string>--web</string>
+        <string>--port</string>
+        <string>__PORT__</string>
+        <string>--config</string>
+        <string>__CONFIG__</string>
+    </array>
+
+    <!-- Start at login and restart if it ever exits. -->
+    <key>RunAtLoad</key>
+    <true/>
+    <key>KeepAlive</key>
+    <true/>
+    <key>ThrottleInterval</key>
+    <integer>10</integer>
+
+    <key>EnvironmentVariables</key>
+    <dict>
+        <key>PATH</key>
+        <string>/usr/bin:/bin:/usr/sbin:/sbin</string>
+    </dict>
+
+    <key>StandardOutPath</key>
+    <string>__LOG__</string>
+    <key>StandardErrorPath</key>
+    <string>__LOG__</string>
+</dict>
+</plist>

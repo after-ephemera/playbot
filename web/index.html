@@ -1,0 +1,1092 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="amber">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>playbot</title>
+<link rel="icon" id="favicon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27%3E%3Ccircle cx=%278%27 cy=%278%27 r=%277%27 fill=%27%23e9b949%27/%3E%3C/svg%3E">
+<script>
+  // Apply the saved theme before first paint so there's no flash.
+  document.documentElement.dataset.theme = localStorage.getItem("pb-theme") || "amber";
+</script>
+<style>
+/* ══ Design tokens ═══════════════════════════════════════════════════════
+   Every theme is a block of these variables. Components only read tokens,
+   so a theme can restyle shape, type, depth and glass — not just color. */
+:root, [data-theme] {
+  --bg: #0f1012;
+  --bg-image: none;               /* page background layer (gradients etc.) */
+  --surface: #17181b;             /* cards, lists, inputs */
+  --surface-2: #1e2024;           /* hover / selected / buttons */
+  --line: #2a2c31;
+  --text: #e8e6e1;
+  --muted: #8d8a84;
+  --accent: #e9b949;
+  --accent-ink: #1a1405;          /* text on accent */
+  --ok: #7fb685;
+  --font: ui-sans-serif, -apple-system, "SF Pro Text", "Helvetica Neue", sans-serif;
+  --font-display: var(--font);
+  --title-weight: 700;
+  --title-style: normal;
+  --title-transform: none;
+  --title-spacing: -0.01em;
+  --radius: 8px;
+  --radius-lg: 10px;
+  --border-w: 1px;
+  --blur: none;                   /* backdrop-filter on surfaces */
+  --shadow: none;                 /* surface shadow */
+  --art-shadow: 0 20px 60px rgba(0, 0, 0, .5);
+  --art-radius: var(--radius-lg);
+  --glow: none;                   /* text-shadow on titles/accents */
+  --header-bg: var(--bg);
+  --backdrop-opacity: 0;          /* blurred album-art layer behind the page */
+  --backdrop-filter: blur(70px) saturate(1.6);
+  --backdrop-tint: transparent;   /* overlay on the album-art layer */
+  --now-bg: transparent;          /* panel behind the now-playing block */
+  --now-pad: 0px;
+  --bar-h: 4px;
+  --scheme: dark;
+}
+
+/* ══ Themes ══════════════════════════════════════════════════════════════ */
+
+/* 1. Amber — the original warm dark */
+[data-theme="amber"] {}
+
+/* 2. Liquid Glass — frosted, refractive panels floating over the album art */
+[data-theme="glass"] {
+  --bg: #0b0d16;
+  --bg-image: radial-gradient(1200px 800px at 10% 0%, #3b2a8a 0%, transparent 60%),
+              radial-gradient(1000px 700px at 100% 100%, #0f6c8c 0%, transparent 60%);
+  --surface: rgba(255, 255, 255, .075);
+  --surface-2: rgba(255, 255, 255, .14);
+  --line: rgba(255, 255, 255, .16);
+  --text: #ffffff;
+  --muted: rgba(255, 255, 255, .62);
+  --accent: #ffffff;
+  --accent-ink: #0b0d16;
+  --ok: #8ff0c0;
+  --font: -apple-system, "SF Pro Display", ui-sans-serif, sans-serif;
+  --radius: 16px;
+  --radius-lg: 26px;
+  --blur: blur(28px) saturate(180%);
+  --shadow: inset 0 1px 0 rgba(255, 255, 255, .28), inset 0 -1px 0 rgba(255, 255, 255, .05), 0 12px 40px rgba(0, 0, 0, .28);
+  --art-radius: 22px;
+  --art-shadow: 0 30px 80px rgba(0, 0, 0, .45), 0 0 0 1px rgba(255, 255, 255, .2);
+  --header-bg: rgba(255, 255, 255, .06);
+  --backdrop-opacity: 1;
+  --backdrop-filter: blur(80px) saturate(2) brightness(.8);
+  --backdrop-tint: rgba(8, 10, 20, .25);
+  --now-bg: rgba(255, 255, 255, .07);
+  --now-pad: 32px;
+}
+
+/* 3. Total Dark — true-black OLED, nothing but type */
+[data-theme="void"] {
+  --bg: #000;
+  --surface: #000;
+  --surface-2: #0b0b0b;
+  --line: #161616;
+  --text: #cfcfcf;
+  --muted: #5c5c5c;
+  --accent: #f5f5f5;
+  --accent-ink: #000;
+  --ok: #9a9a9a;
+  --art-shadow: none;
+  --title-weight: 600;
+  --header-bg: #000;
+}
+
+/* 4. Paper — warm newsprint, serif headlines, ink-red accent */
+[data-theme="paper"] {
+  --bg: #f4efe4;
+  --surface: #fbf8f1;
+  --surface-2: #ece5d6;
+  --line: #d8cfbd;
+  --text: #2a241c;
+  --muted: #7d7263;
+  --accent: #b23a2a;
+  --accent-ink: #fff8ee;
+  --ok: #4d7a4f;
+  --font: ui-serif, "New York", "Iowan Old Style", Georgia, serif;
+  --title-weight: 600;
+  --title-spacing: -0.02em;
+  --radius: 3px;
+  --radius-lg: 2px;
+  --art-shadow: 0 1px 0 #d8cfbd, 0 12px 30px rgba(60, 40, 10, .18);
+  --scheme: light;
+}
+
+/* 5. Terminal — green phosphor CRT */
+[data-theme="terminal"] {
+  --bg: #020a04;
+  --surface: #031007;
+  --surface-2: #062010;
+  --line: #0d3b1c;
+  --text: #39ff7a;
+  --muted: #1f9c4a;
+  --accent: #39ff7a;
+  --accent-ink: #021006;
+  --ok: #39ff7a;
+  --font: ui-monospace, "SF Mono", Menlo, monospace;
+  --title-weight: 500;
+  --title-transform: uppercase;
+  --title-spacing: 0.04em;
+  --radius: 0;
+  --radius-lg: 0;
+  --glow: 0 0 6px rgba(57, 255, 122, .65);
+  --art-shadow: 0 0 0 1px #0d3b1c, 0 0 30px rgba(57, 255, 122, .15);
+}
+
+/* 6. Vaporwave — pastel sunset grid, chrome italics */
+[data-theme="vapor"] {
+  --bg: #1b0b33;
+  --bg-image: linear-gradient(180deg, #2a0f4d 0%, #5b1a73 55%, #ff71ce 130%);
+  --surface: rgba(32, 10, 60, .65);
+  --surface-2: rgba(255, 113, 206, .18);
+  --line: rgba(1, 205, 254, .35);
+  --text: #fbe9ff;
+  --muted: #c49ad8;
+  --accent: #01cdfe;
+  --accent-ink: #1b0b33;
+  --ok: #05ffa1;
+  --title-style: italic;
+  --title-weight: 800;
+  --glow: 2px 2px 0 #ff71ce, 4px 4px 0 rgba(1, 205, 254, .5);
+  --radius: 4px;
+  --art-shadow: 8px 8px 0 #ff71ce, 16px 16px 0 #01cdfe;
+  --header-bg: rgba(27, 11, 51, .7);
+}
+
+/* 7. Fjord — cool arctic-night blues */
+[data-theme="fjord"] {
+  --bg: #242933;
+  --surface: #2b313d;
+  --surface-2: #343b49;
+  --line: #3e4657;
+  --text: #e5e9f0;
+  --muted: #95a0b5;
+  --accent: #88c0d0;
+  --accent-ink: #1e232c;
+  --ok: #a3be8c;
+  --radius: 10px;
+  --radius-lg: 14px;
+}
+
+/* 8. Neon Night — magenta + cyan glow on deep navy */
+[data-theme="neon"] {
+  --bg: #07021a;
+  --bg-image: radial-gradient(900px 500px at 80% -10%, rgba(255, 43, 214, .22), transparent 60%),
+              radial-gradient(700px 500px at 0% 110%, rgba(0, 240, 255, .16), transparent 60%);
+  --surface: rgba(18, 8, 45, .8);
+  --surface-2: rgba(255, 43, 214, .14);
+  --line: rgba(255, 43, 214, .35);
+  --text: #f4ecff;
+  --muted: #9b8cc4;
+  --accent: #ff2bd6;
+  --accent-ink: #12021a;
+  --ok: #00f0ff;
+  --glow: 0 0 12px rgba(255, 43, 214, .8), 0 0 28px rgba(255, 43, 214, .35);
+  --shadow: 0 0 0 1px rgba(255, 43, 214, .15), 0 0 24px rgba(255, 43, 214, .08);
+  --art-shadow: 0 0 40px rgba(255, 43, 214, .55), 0 0 90px rgba(0, 240, 255, .25);
+  --header-bg: rgba(7, 2, 26, .8);
+  --radius: 10px;
+}
+
+/* 9. Forest — moss, bark and cream */
+[data-theme="forest"] {
+  --bg: #0f1a14;
+  --bg-image: linear-gradient(180deg, #13241b 0%, #0f1a14 40%);
+  --surface: #15241b;
+  --surface-2: #1c3024;
+  --line: #27402f;
+  --text: #ece6d2;
+  --muted: #8fa38f;
+  --accent: #a6c858;
+  --accent-ink: #13200e;
+  --ok: #d8b45a;
+  --font: ui-rounded, "SF Pro Rounded", ui-sans-serif, sans-serif;
+  --radius: 12px;
+  --radius-lg: 18px;
+}
+
+/* 10. Sunset — dusk gradient behind smoked glass */
+[data-theme="sunset"] {
+  --bg: #2b1035;
+  --bg-image: linear-gradient(160deg, #2b1035 0%, #6b2346 45%, #c4513f 80%, #f39b4f 110%);
+  --surface: rgba(30, 8, 30, .45);
+  --surface-2: rgba(255, 179, 107, .18);
+  --line: rgba(255, 210, 170, .2);
+  --text: #fff1e6;
+  --muted: #e5b9a6;
+  --accent: #ffb36b;
+  --accent-ink: #3a1210;
+  --ok: #ffd68a;
+  --blur: blur(14px);
+  --radius: 12px;
+  --radius-lg: 18px;
+  --header-bg: rgba(43, 16, 53, .55);
+}
+
+/* 11. High Contrast — maximum legibility */
+[data-theme="contrast"] {
+  --bg: #000;
+  --surface: #000;
+  --surface-2: #1a1a1a;
+  --line: #ffffff;
+  --text: #ffffff;
+  --muted: #e6e6e6;
+  --accent: #ffea00;
+  --accent-ink: #000;
+  --ok: #00ff66;
+  --border-w: 2px;
+  --title-weight: 800;
+  --radius: 4px;
+  --art-shadow: 0 0 0 3px #fff;
+  --bar-h: 8px;
+}
+
+/* 12. Brutalist — raw grid, hard shadows, no curves */
+[data-theme="brutal"] {
+  --bg: #f2f2f2;
+  --surface: #ffffff;
+  --surface-2: #ffe94d;
+  --line: #000000;
+  --text: #000000;
+  --muted: #444444;
+  --accent: #ff3b00;
+  --accent-ink: #ffffff;
+  --ok: #0047ff;
+  --font: ui-monospace, "SF Mono", Menlo, monospace;
+  --font-display: "Helvetica Neue", Arial, sans-serif;
+  --title-weight: 900;
+  --title-transform: uppercase;
+  --title-spacing: -0.03em;
+  --radius: 0;
+  --radius-lg: 0;
+  --border-w: 2px;
+  --shadow: 5px 5px 0 #000;
+  --art-shadow: 10px 10px 0 #000;
+  --bar-h: 10px;
+  --scheme: light;
+}
+
+/* 13. Ambient — colors sampled live from the current album art */
+[data-theme="ambient"] {
+  --bg: color-mix(in oklab, var(--art-color, #333) 22%, #08080a);
+  --surface: color-mix(in oklab, var(--art-color, #333) 14%, rgba(10, 10, 12, .6));
+  --surface-2: color-mix(in oklab, var(--art-color, #333) 28%, rgba(10, 10, 12, .6));
+  --line: color-mix(in oklab, var(--art-color, #888) 35%, rgba(255, 255, 255, .08));
+  --text: #f6f4f2;
+  --muted: color-mix(in oklab, var(--art-color, #888) 40%, #a8a6a2);
+  --accent: var(--art-accent, #e9b949);
+  --accent-ink: #0a0a0a;
+  --backdrop-opacity: .55;
+  --backdrop-tint: rgba(0, 0, 0, .35);
+  --header-bg: color-mix(in oklab, var(--art-color, #333) 18%, rgba(8, 8, 10, .75));
+  --blur: blur(20px);
+  --radius: 12px;
+  --radius-lg: 16px;
+}
+
+/* 14. Vinyl — walnut and brass; the cover becomes a spinning record */
+[data-theme="vinyl"] {
+  --bg: #1d140e;
+  --bg-image: repeating-linear-gradient(90deg, rgba(255, 255, 255, .012) 0 2px, transparent 2px 7px);
+  --surface: #261a12;
+  --surface-2: #33231a;
+  --line: #42301f;
+  --text: #f1e4cf;
+  --muted: #a88d6d;
+  --accent: #d6a44c;
+  --accent-ink: #1d140e;
+  --ok: #c9a26a;
+  --font: ui-serif, "Iowan Old Style", Georgia, serif;
+  --title-style: italic;
+  --art-radius: 50%;
+  --art-shadow: 0 0 0 10px #0b0806, 0 0 0 11px #3a2a1c, 0 25px 60px rgba(0, 0, 0, .6);
+}
+
+/* 15. Arctic — bright, airy, ice blue */
+[data-theme="arctic"] {
+  --bg: #f3f7fb;
+  --bg-image: linear-gradient(180deg, #ffffff 0%, #eaf1f8 100%);
+  --surface: #ffffff;
+  --surface-2: #e8f0f8;
+  --line: #d6e1ec;
+  --text: #13202e;
+  --muted: #6a7c90;
+  --accent: #2a7de1;
+  --accent-ink: #ffffff;
+  --ok: #1f9d74;
+  --radius: 10px;
+  --radius-lg: 16px;
+  --shadow: 0 1px 2px rgba(19, 32, 46, .05), 0 6px 20px rgba(19, 32, 46, .05);
+  --art-shadow: 0 20px 50px rgba(30, 70, 120, .25);
+  --header-bg: rgba(255, 255, 255, .85);
+  --blur: blur(10px);
+  --scheme: light;
+}
+
+/* ── Editor & terminal classics (open palettes) ── */
+
+/* 16. Dracula */
+[data-theme="dracula"] {
+  --bg: #282a36; --surface: #2e3040; --surface-2: #383a4c; --line: #44475a;
+  --text: #f8f8f2; --muted: #9ea4c4; --accent: #bd93f9; --accent-ink: #1e1f29; --ok: #50fa7b;
+  --radius: 8px; --radius-lg: 12px;
+}
+/* 17. Solarized Dark */
+[data-theme="solarized-dark"] {
+  --bg: #002b36; --surface: #073642; --surface-2: #0b4252; --line: #12505f;
+  --text: #eee8d5; --muted: #93a1a1; --accent: #b58900; --accent-ink: #002b36; --ok: #859900;
+  --radius: 4px; --radius-lg: 6px;
+}
+/* 18. Solarized Light */
+[data-theme="solarized-light"] {
+  --bg: #fdf6e3; --surface: #fffbf0; --surface-2: #eee8d5; --line: #ddd6c1;
+  --text: #073642; --muted: #657b83; --accent: #268bd2; --accent-ink: #fdf6e3; --ok: #859900;
+  --radius: 4px; --radius-lg: 6px; --art-shadow: 0 14px 40px rgba(88, 110, 117, .25); --scheme: light;
+}
+/* 19. Gruvbox */
+[data-theme="gruvbox"] {
+  --bg: #282828; --surface: #32302f; --surface-2: #3c3836; --line: #504945;
+  --text: #ebdbb2; --muted: #a89984; --accent: #fabd2f; --accent-ink: #282828; --ok: #b8bb26;
+  --font: ui-monospace, "SF Mono", Menlo, monospace; --font-display: ui-sans-serif, -apple-system, sans-serif;
+  --radius: 2px; --radius-lg: 3px;
+}
+/* 20. Monokai */
+[data-theme="monokai"] {
+  --bg: #272822; --surface: #2d2e27; --surface-2: #3e3d32; --line: #49483e;
+  --text: #f8f8f2; --muted: #a59f85; --accent: #a6e22e; --accent-ink: #272822; --ok: #66d9ef;
+  --radius: 4px; --radius-lg: 6px;
+}
+[data-theme="monokai"] .now .title, [data-theme="monokai"] .detail .title { color: #f92672; }
+/* 21. One Dark */
+[data-theme="one-dark"] {
+  --bg: #282c34; --surface: #2c313a; --surface-2: #353b45; --line: #3e4451;
+  --text: #dcdfe4; --muted: #8b929e; --accent: #61afef; --accent-ink: #1e2127; --ok: #98c379;
+  --radius: 6px; --radius-lg: 8px;
+}
+/* 22. Catppuccin Mocha */
+[data-theme="mocha"] {
+  --bg: #1e1e2e; --surface: #24273a; --surface-2: #313244; --line: #45475a;
+  --text: #cdd6f4; --muted: #a6adc8; --accent: #cba6f7; --accent-ink: #1e1e2e; --ok: #a6e3a1;
+  --font: ui-rounded, "SF Pro Rounded", ui-sans-serif, sans-serif; --radius: 12px; --radius-lg: 16px;
+}
+/* 23. Catppuccin Latte */
+[data-theme="latte"] {
+  --bg: #eff1f5; --surface: #ffffff; --surface-2: #e6e9ef; --line: #ccd0da;
+  --text: #4c4f69; --muted: #6c6f85; --accent: #8839ef; --accent-ink: #ffffff; --ok: #40a02b;
+  --font: ui-rounded, "SF Pro Rounded", ui-sans-serif, sans-serif; --radius: 12px; --radius-lg: 16px;
+  --art-shadow: 0 16px 40px rgba(76, 79, 105, .22); --scheme: light;
+}
+/* 24. Tokyo Night */
+[data-theme="tokyo"] {
+  --bg: #1a1b26; --bg-image: radial-gradient(900px 600px at 90% -10%, rgba(122, 162, 247, .12), transparent 60%);
+  --surface: #1f2335; --surface-2: #292e42; --line: #3b4261;
+  --text: #c0caf5; --muted: #8189b0; --accent: #7aa2f7; --accent-ink: #16161e; --ok: #9ece6a;
+  --radius: 8px; --radius-lg: 12px;
+}
+/* 25. Rosé Pine */
+[data-theme="rose-pine"] {
+  --bg: #191724; --surface: #1f1d2e; --surface-2: #26233a; --line: #403d52;
+  --text: #e0def4; --muted: #908caa; --accent: #ebbcba; --accent-ink: #191724; --ok: #9ccfd8;
+  --font: ui-serif, "New York", Georgia, serif; --font-display: ui-serif, "New York", Georgia, serif;
+  --title-style: italic; --radius: 10px; --radius-lg: 14px;
+}
+/* 26. Everforest */
+[data-theme="everforest"] {
+  --bg: #2d353b; --surface: #343f44; --surface-2: #3d484d; --line: #475258;
+  --text: #d3c6aa; --muted: #9da9a0; --accent: #a7c080; --accent-ink: #232a2e; --ok: #83c092;
+  --radius: 10px; --radius-lg: 14px;
+}
+/* 27. Kanagawa — ink wash and wave-crest blue */
+[data-theme="kanagawa"] {
+  --bg: #1f1f28; --bg-image: linear-gradient(180deg, #1f1f28 0%, #16161d 100%);
+  --surface: #2a2a37; --surface-2: #363646; --line: #54546d;
+  --text: #dcd7ba; --muted: #a6a69c; --accent: #7e9cd8; --accent-ink: #16161d; --ok: #98bb6c;
+  --font: ui-serif, "Hiragino Mincho ProN", "New York", Georgia, serif; --radius: 4px; --radius-lg: 6px;
+}
+[data-theme="kanagawa"] .bar > div { background: linear-gradient(90deg, #7e9cd8, #ffa066); }
+/* 28. Night Owl */
+[data-theme="night-owl"] {
+  --bg: #011627; --surface: #0b2133; --surface-2: #112b40; --line: #1d3b53;
+  --text: #d6deeb; --muted: #8aa2b8; --accent: #82aaff; --accent-ink: #011627; --ok: #addb67;
+  --radius: 8px; --radius-lg: 12px;
+}
+[data-theme="night-owl"] .now .title { color: #c792ea; }
+
+/* ── Mood ── */
+
+/* 29. Synthwave — chrome sun over a neon grid */
+[data-theme="synthwave"] {
+  --bg: #241b2f;
+  --bg-image: linear-gradient(transparent 0 62%, rgba(255, 126, 219, .14) 62%),
+              repeating-linear-gradient(90deg, rgba(255, 126, 219, .12) 0 1px, transparent 1px 80px),
+              radial-gradient(400px 400px at 50% 62%, rgba(254, 222, 93, .25), transparent 70%),
+              linear-gradient(180deg, #1a1029 0%, #34254a 62%, #241b2f 62%);
+  --surface: rgba(38, 35, 53, .82); --surface-2: rgba(255, 126, 219, .14); --line: rgba(255, 126, 219, .3);
+  --text: #ffffff; --muted: #b6a6d6; --accent: #ff7edb; --accent-ink: #241b2f; --ok: #72f1b8;
+  --glow: 0 0 8px rgba(254, 222, 93, .7), 0 0 22px rgba(255, 126, 219, .45);
+  --title-style: italic; --title-weight: 800; --radius: 6px;
+  --art-shadow: 0 0 50px rgba(255, 126, 219, .45); --header-bg: rgba(26, 16, 41, .8);
+}
+/* 30. Cyberpunk — hazard yellow, clipped corners */
+[data-theme="cyberpunk"] {
+  --bg: #0a0a0f; --surface: #111118; --surface-2: #1c1c26; --line: #2c2c3a;
+  --text: #f2f2f2; --muted: #8f8fa3; --accent: #fcee0a; --accent-ink: #0a0a0f; --ok: #00f0ff;
+  --font: ui-monospace, "SF Mono", Menlo, monospace; --font-display: "Helvetica Neue", Arial, sans-serif;
+  --title-transform: uppercase; --title-weight: 900; --title-spacing: 0.02em;
+  --glow: 2px 0 0 rgba(0, 240, 255, .8), -2px 0 0 rgba(255, 0, 60, .7);
+  --radius: 0; --radius-lg: 0; --art-shadow: 8px 8px 0 #fcee0a;
+}
+[data-theme="cyberpunk"] .surface, [data-theme="cyberpunk"] .art {
+  clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 18px 100%, 0 calc(100% - 18px));
+}
+[data-theme="cyberpunk"] header { border-bottom-color: #fcee0a; }
+/* 31. Sakura — cherry-blossom pastel */
+[data-theme="sakura"] {
+  --bg: #fff5f7; --bg-image: radial-gradient(700px 500px at 100% 0%, #ffe0e8, transparent 60%), radial-gradient(600px 400px at 0% 100%, #fde8f0, transparent 60%);
+  --surface: rgba(255, 255, 255, .8); --surface-2: #ffe4ec; --line: #f6cdd9;
+  --text: #4a2c35; --muted: #93707b; --accent: #d94f75; --accent-ink: #ffffff; --ok: #6b9e78;
+  --font: ui-rounded, "SF Pro Rounded", ui-sans-serif, sans-serif; --radius: 14px; --radius-lg: 22px;
+  --art-shadow: 0 20px 50px rgba(217, 79, 117, .25); --header-bg: rgba(255, 245, 247, .85); --blur: blur(10px); --scheme: light;
+}
+/* 32. Deep Sea — bioluminescent teal in the abyss */
+[data-theme="deep-sea"] {
+  --bg: #020d18;
+  --bg-image: radial-gradient(800px 500px at 30% -10%, rgba(0, 200, 200, .18), transparent 60%),
+              radial-gradient(600px 600px at 100% 120%, rgba(0, 80, 160, .3), transparent 60%);
+  --surface: rgba(4, 28, 46, .7); --surface-2: rgba(0, 200, 200, .12); --line: rgba(0, 220, 220, .2);
+  --text: #d6f5f5; --muted: #6fa3b3; --accent: #2de2e6; --accent-ink: #021018; --ok: #8affc1;
+  --glow: 0 0 14px rgba(45, 226, 230, .5); --blur: blur(12px); --radius: 14px; --radius-lg: 20px;
+  --art-shadow: 0 0 60px rgba(45, 226, 230, .25); --header-bg: rgba(2, 13, 24, .7);
+}
+/* 33. Retro Desktop — beveled 90s OS chrome */
+[data-theme="retro"] {
+  --bg: #008080; --surface: #c0c0c0; --surface-2: #d4d0c8; --line: #808080;
+  --text: #000000; --muted: #404040; --accent: #000080; --accent-ink: #ffffff; --ok: #008000;
+  --font: Tahoma, Verdana, "Segoe UI", sans-serif; --title-weight: 700;
+  --radius: 0; --radius-lg: 0; --border-w: 0px;
+  --shadow: inset -1px -1px #0a0a0a, inset 1px 1px #ffffff, inset -2px -2px #808080, inset 2px 2px #dfdfdf;
+  --art-radius: 0; --art-shadow: inset 0 0 0 2px #808080, 2px 2px 0 #000;
+  --header-bg: linear-gradient(90deg, #000080, #1084d0); --scheme: light;
+}
+[data-theme="retro"] header, [data-theme="retro"] header .brand span, [data-theme="retro"] .mini { color: #fff; }
+[data-theme="retro"] nav button, [data-theme="retro"] .themebtn { color: #dfe6ff; }
+[data-theme="retro"] nav button.active { background: #c0c0c0; color: #000; box-shadow: var(--shadow); }
+[data-theme="retro"] .now { background: #c0c0c0; padding: 24px; box-shadow: var(--shadow); }
+[data-theme="retro"] .controls button, [data-theme="retro"] button.btn, [data-theme="retro"] input[type=search], [data-theme="retro"] select {
+  border-radius: 0; border: 0; background: #c0c0c0; color: #000; box-shadow: var(--shadow);
+}
+[data-theme="retro"] .controls button.play { background: #000080; color: #fff; }
+[data-theme="retro"] .bar { background: #fff; box-shadow: inset 1px 1px #808080; border-radius: 0; }
+[data-theme="retro"] .bar > div { background: repeating-linear-gradient(90deg, #000080 0 10px, transparent 10px 12px); }
+[data-theme="retro"] .empty, [data-theme="retro"] .daylabels, [data-theme="retro"] #libcount { color: #fff; }
+.tcard[data-theme="retro"] .nm, .tcard[data-theme="retro"] .nm small { color: #fff; }
+/* 34. E-Ink — paper-white, pure black, zero color */
+[data-theme="eink"] {
+  --bg: #f7f7f5; --surface: #f7f7f5; --surface-2: #e9e9e6; --line: #1a1a1a;
+  --text: #111111; --muted: #555555; --accent: #111111; --accent-ink: #f7f7f5; --ok: #111111;
+  --font: ui-serif, "Iowan Old Style", Georgia, serif; --radius: 0; --radius-lg: 0;
+  --art-shadow: 0 0 0 1px #111; --bar-h: 2px; --scheme: light;
+}
+[data-theme="eink"] .art { filter: grayscale(1) contrast(1.1); }
+[data-theme="eink"] * { transition: none !important; }
+
+/* Theme-specific touches that tokens can't express */
+[data-theme="terminal"] body::after {
+  content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 50;
+  background: repeating-linear-gradient(0deg, rgba(0, 0, 0, .25) 0 1px, transparent 1px 3px);
+}
+[data-theme="terminal"] .title::before { content: "> "; color: var(--muted); }
+[data-theme="terminal"] .art { filter: grayscale(1) contrast(1.2) sepia(1) hue-rotate(70deg) saturate(3) brightness(.85); }
+[data-theme="void"] .art { filter: grayscale(.35); }
+[data-theme="vinyl"] .art::after {
+  content: ""; position: absolute; inset: 0; border-radius: 50%;
+  background: radial-gradient(circle, #0b0806 0 4%, transparent 4.5% 24%, rgba(0, 0, 0, .35) 24.5% 25%, transparent 25.5%),
+              repeating-radial-gradient(circle, rgba(0, 0, 0, .18) 0 1px, transparent 1px 4px);
+}
+[data-theme="vinyl"] .art.spinning { animation: spin 4s linear infinite; }
+[data-theme="brutal"] .controls button { border-radius: 0 !important; }
+[data-theme="brutal"] nav button.active { background: #000; color: #fff; }
+[data-theme="glass"] .controls button.play { box-shadow: 0 8px 24px rgba(0, 0, 0, .3), inset 0 1px 0 #fff; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ══ Base ════════════════════════════════════════════════════════════════ */
+* { box-sizing: border-box; }
+html { color-scheme: var(--scheme); }
+html, body { margin: 0; height: 100%; }
+body {
+  background-color: var(--bg); background-image: var(--bg-image); background-attachment: fixed;
+  color: var(--text); font-family: var(--font);
+  display: grid; grid-template-rows: auto 1fr;
+  transition: background-color .4s, color .4s;
+}
+#backdrop {
+  position: fixed; inset: -15%; z-index: -1; pointer-events: none;
+  background: center / cover no-repeat; opacity: var(--backdrop-opacity);
+  filter: var(--backdrop-filter); transition: opacity .6s, background-image .6s;
+}
+#backdrop::after { content: ""; position: absolute; inset: 0; background: var(--backdrop-tint); }
+.surface {
+  background: var(--surface); border: var(--border-w) solid var(--line); border-radius: var(--radius-lg);
+  box-shadow: var(--shadow); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
+}
+header {
+  display: flex; align-items: center; gap: 28px; padding: 14px 28px;
+  border-bottom: var(--border-w) solid var(--line); background: var(--header-bg);
+  -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
+  position: sticky; top: 0; z-index: 10;
+}
+.brand { font-weight: 700; letter-spacing: .02em; font-size: 15px; font-family: var(--font-display); }
+.brand span { color: var(--accent); text-shadow: var(--glow); }
+nav { display: flex; gap: 4px; }
+nav button, .themebtn {
+  background: none; border: 0; color: var(--muted); font: inherit; font-size: 14px;
+  padding: 7px 12px; border-radius: var(--radius); cursor: pointer;
+}
+nav button:hover, .themebtn:hover { color: var(--text); }
+nav button.active { color: var(--text); background: var(--surface-2); }
+.mini { margin-left: auto; color: var(--muted); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 34vw; }
+main { overflow: auto; }
+section { display: none; padding: 32px 28px 64px; max-width: 1100px; margin: 0 auto; }
+section.active { display: block; }
+h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .12em; color: var(--muted); font-weight: 600; margin: 0 0 14px; }
+.muted { color: var(--muted); }
+.title {
+  font-family: var(--font-display); font-weight: var(--title-weight); font-style: var(--title-style);
+  text-transform: var(--title-transform); letter-spacing: var(--title-spacing); text-shadow: var(--glow);
+}
+button.btn {
+  background: var(--surface-2); color: var(--text); border: var(--border-w) solid var(--line);
+  font: inherit; font-size: 13px; padding: 7px 12px; border-radius: var(--radius); cursor: pointer;
+}
+button.btn:hover { border-color: var(--accent); }
+button.btn:disabled { opacity: .5; cursor: default; }
+
+/* ── Theme picker ── */
+.themewrap { position: relative; }
+.themebtn { display: flex; align-items: center; gap: 8px; }
+.themebtn .sw { width: 14px; height: 14px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 2px var(--line); }
+.themes {
+  position: absolute; right: 0; top: calc(100% + 10px); width: 580px; display: none; flex-direction: column;
+  max-height: min(72vh, 680px); z-index: 20; overflow: hidden;
+  background: var(--bg); border: var(--border-w) solid var(--line); border-radius: var(--radius-lg);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, .35);
+}
+.themes.open { display: flex; }
+.themes .thead { display: flex; gap: 10px; align-items: center; padding: 12px 14px; border-bottom: var(--border-w) solid var(--line); }
+.themes .thead input { flex: 1; padding: 7px 10px; font-size: 13px; }
+.themes .hint { font-size: 12px; color: var(--muted); white-space: nowrap; }
+.themes .tgrid {
+  flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 4px 14px 14px;
+  display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-rows: max-content; align-content: start;
+  gap: 10px; scrollbar-width: thin;
+}
+.themes .tgroup { grid-column: 1 / -1; font-size: 11px; text-transform: uppercase; letter-spacing: .12em; color: var(--muted); padding: 12px 2px 0; }
+.themes .tnone { grid-column: 1 / -1; color: var(--muted); font-size: 13px; padding: 20px 2px; text-align: center; }
+.tcard {
+  /* Each card carries its own data-theme, so it previews with that theme's tokens. */
+  border: var(--border-w) solid var(--line); border-radius: var(--radius); cursor: pointer; overflow: hidden;
+  background-color: var(--bg); background-image: var(--bg-image); color: var(--text); text-align: left;
+  font: inherit; padding: 0; box-shadow: var(--shadow);
+}
+.tcard .pv { display: flex; gap: 8px; align-items: center; padding: 12px 12px 8px; }
+.tcard .pa { width: 30px; height: 30px; border-radius: min(var(--art-radius), 8px); background: var(--accent); }
+.tcard[data-theme="vinyl"] .pa { border-radius: 50%; }
+.tcard .pl { flex: 1; display: grid; gap: 5px; }
+.tcard .pl i { display: block; height: 5px; border-radius: 3px; background: var(--text); opacity: .85; }
+.tcard .pl i + i { width: 60%; background: var(--muted); }
+.tcard .nm { padding: 0 12px 10px; font-size: 13px; font-family: var(--font-display); font-weight: 600; text-shadow: var(--glow); }
+.tcard .nm small { display: block; font-weight: 400; color: var(--muted); font-size: 11px; text-shadow: none; font-family: var(--font); }
+.tcard.cur { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* ── Now playing ── */
+.now {
+  display: grid; grid-template-columns: 300px 1fr; gap: 40px; align-items: start;
+  background: var(--now-bg); padding: var(--now-pad); border-radius: calc(var(--radius-lg) + 8px);
+}
+[data-theme="glass"] .now {
+  border: 1px solid var(--line); box-shadow: var(--shadow);
+  -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
+}
+.art {
+  position: relative; width: 300px; aspect-ratio: 1; border-radius: var(--art-radius);
+  background: var(--surface-2) center / cover; box-shadow: var(--art-shadow);
+}
+.now .title { font-size: 30px; line-height: 1.15; margin: 4px 0 6px; }
+.artist { font-size: 18px; }
+.album { color: var(--muted); margin-top: 4px; }
+.progress { margin: 26px 0 10px; }
+.bar { height: var(--bar-h); background: var(--line); border-radius: var(--bar-h); overflow: hidden; }
+.bar > div { height: 100%; background: var(--accent); width: 0; transition: width .9s linear; box-shadow: var(--glow); }
+.times { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-top: 6px; font-variant-numeric: tabular-nums; }
+.controls { display: flex; gap: 12px; align-items: center; margin-top: 14px; }
+.controls button {
+  width: 44px; height: 44px; border-radius: 50%; border: var(--border-w) solid var(--line);
+  background: var(--surface-2); color: var(--text); cursor: pointer; display: grid; place-items: center;
+  -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
+}
+.controls button.play { width: 56px; height: 56px; background: var(--accent); color: var(--accent-ink); border: 0; box-shadow: var(--shadow); }
+.controls svg { width: 18px; height: 18px; fill: currentColor; }
+.controls button.play svg { width: 22px; height: 22px; }
+.meta { display: flex; gap: 18px; margin-top: 22px; font-size: 13px; color: var(--muted); flex-wrap: wrap; align-items: center; }
+.lyrics {
+  white-space: pre-wrap; line-height: 1.7; font-size: 16px; margin-top: 36px;
+  padding-top: 24px; border-top: var(--border-w) solid var(--line); max-width: 640px;
+}
+.empty { padding: 80px 0; text-align: center; color: var(--muted); }
+
+/* ── Library ── */
+.toolbar { display: flex; gap: 12px; align-items: center; margin-bottom: 18px; }
+input[type=search], select {
+  background: var(--surface); border: var(--border-w) solid var(--line); color: var(--text); font: inherit; font-size: 14px;
+  padding: 9px 12px; border-radius: var(--radius); outline: none;
+  -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
+}
+input[type=search] { flex: 1; }
+input[type=search]:focus { border-color: var(--accent); }
+.lib { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; }
+.list { overflow: auto; max-height: calc(100vh - 210px); }
+.row {
+  display: grid; grid-template-columns: 1fr auto; gap: 8px; padding: 10px 14px;
+  border-bottom: var(--border-w) solid var(--line); cursor: pointer;
+}
+.row:last-child { border-bottom: 0; }
+.row:hover { background: var(--surface-2); }
+.row.sel { background: var(--surface-2); box-shadow: inset 3px 0 0 var(--accent); }
+.row .t { font-weight: 600; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row .a { color: var(--muted); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row .d { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; align-self: center; }
+.dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--ok); margin-left: 6px; vertical-align: middle; }
+.detail { padding: 22px; max-height: calc(100vh - 210px); overflow: auto; }
+.detail .title { font-size: 22px; }
+.detail .lyrics { font-size: 14px; margin-top: 20px; }
+
+/* ── Stats ── */
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
+.card { padding: 18px 20px; }
+ol.rank { margin: 0; padding: 0; list-style: none; counter-reset: r; }
+ol.rank li { counter-increment: r; display: grid; grid-template-columns: 22px 1fr auto; gap: 10px; padding: 7px 0; border-bottom: var(--border-w) solid var(--line); font-size: 14px; }
+ol.rank li:last-child { border-bottom: 0; }
+ol.rank li::before { content: counter(r); color: var(--muted); font-variant-numeric: tabular-nums; }
+ol.rank .v { color: var(--muted); font-variant-numeric: tabular-nums; font-size: 13px; }
+.days { display: flex; align-items: flex-end; gap: 3px; height: 160px; margin-top: 8px; }
+.days div { flex: 1; background: var(--accent); border-radius: min(var(--radius), 3px) min(var(--radius), 3px) 0 0; min-height: 2px; box-shadow: var(--glow); }
+.days div:hover { filter: brightness(1.2); }
+.daylabels { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); margin-top: 6px; }
+.toast {
+  position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: #3a1f1f; color: #f2c4c4;
+  border: 1px solid #5a2c2c; padding: 10px 16px; border-radius: 8px; font-size: 13px; display: none; max-width: 80vw; z-index: 60;
+}
+@media (max-width: 800px) {
+  .now, .lib, .grid2 { grid-template-columns: 1fr; }
+  .art { width: 100%; max-width: 320px; }
+  .themes { width: calc(100vw - 40px); grid-template-columns: repeat(2, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-theme="vinyl"] .art.spinning { animation: none; }
+}
+</style>
+</head>
+<body>
+<div id="backdrop"></div>
+<header>
+  <div class="brand">play<span>bot</span></div>
+  <nav>
+    <button data-tab="now" class="active">Now Playing</button>
+    <button data-tab="library">Library</button>
+    <button data-tab="stats">Stats</button>
+  </nav>
+  <div class="mini" id="mini"></div>
+  <div class="themewrap">
+    <button class="themebtn" id="themebtn" title="Change theme (T)"><span class="sw"></span><span id="themename">Theme</span></button>
+    <div class="themes" id="themes"></div>
+  </div>
+</header>
+<main>
+  <section id="now" class="active"><div class="empty">Connecting to Spotify…</div></section>
+
+  <section id="library">
+    <div class="toolbar">
+      <input type="search" id="q" placeholder="Search title, artist, album…" autocomplete="off">
+      <select id="sort"><option value="artist">A–Z by artist</option><option value="recent">Recently cached</option></select>
+      <span class="muted" id="libcount"></span>
+    </div>
+    <div class="lib">
+      <div class="list surface" id="list"></div>
+      <div class="detail surface" id="detail"><div class="muted">Select a track.</div></div>
+    </div>
+  </section>
+
+  <section id="stats">
+    <div class="toolbar">
+      <select id="days"><option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option><option value="90">Last 90 days</option><option value="365">Last year</option></select>
+    </div>
+    <div id="statsbody"></div>
+  </section>
+</main>
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const fmt = (ms) => { const s = Math.max(0, Math.floor(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
+const fmtLong = (ms) => { const m = Math.round(ms / 60000); return m >= 60 ? `${Math.floor(m / 60)}h ${m % 60}m` : `${m}m`; };
+const enc = encodeURIComponent;
+// Cached lyrics start with a "🎵 title / 👤 artist" header for the CLI; the UI already shows those.
+const lyr = (s) => String(s ?? "").replace(/^🎵[^\n]*\n👤[^\n]*\n+/u, "");
+
+async function api(path, opts) {
+  const res = await fetch(path, opts);
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(body.error || res.statusText);
+  return body;
+}
+function toast(msg) {
+  const t = $("#toast"); t.textContent = msg; t.style.display = "block";
+  clearTimeout(toast.h); toast.h = setTimeout(() => (t.style.display = "none"), 4000);
+}
+
+// ── Themes ──────────────────────────────────────────────────────────────
+const THEMES = [
+  ["amber", "Amber", "The original warm dark"],
+  ["glass", "Liquid Glass", "Frosted panels over the album art"],
+  ["void", "Total Dark", "True-black OLED"],
+  ["paper", "Paper", "Warm newsprint & serif"],
+  ["terminal", "Terminal", "Green phosphor CRT"],
+  ["vapor", "Vaporwave", "Pastel sunset, chrome italics"],
+  ["fjord", "Fjord", "Cool arctic-night blues"],
+  ["neon", "Neon Night", "Magenta & cyan glow"],
+  ["forest", "Forest", "Moss, bark and cream"],
+  ["sunset", "Sunset", "Dusk gradient, smoked glass"],
+  ["contrast", "High Contrast", "Maximum legibility"],
+  ["brutal", "Brutalist", "Hard edges, hard shadows"],
+  ["ambient", "Ambient", "Colors from the current cover"],
+  ["vinyl", "Vinyl", "Walnut & brass, spinning record"],
+  ["arctic", "Arctic", "Bright, airy ice blue"],
+  ["dracula", "Dracula", "Purple-forward classic dark", "Editor classics"],
+  ["solarized-dark", "Solarized Dark", "Precision teal & ochre"],
+  ["solarized-light", "Solarized Light", "The warm-paper variant"],
+  ["gruvbox", "Gruvbox", "Retro groove, earthy & warm"],
+  ["monokai", "Monokai", "Lime & hot pink on olive"],
+  ["one-dark", "One Dark", "Calm slate & sky blue"],
+  ["mocha", "Catppuccin Mocha", "Soothing pastel dark"],
+  ["latte", "Catppuccin Latte", "Soothing pastel light"],
+  ["tokyo", "Tokyo Night", "City lights after dark"],
+  ["rose-pine", "Rosé Pine", "Soho vibes, serif italics"],
+  ["everforest", "Everforest", "Soft green, easy on the eyes"],
+  ["kanagawa", "Kanagawa", "Ink wash & wave-crest blue"],
+  ["night-owl", "Night Owl", "Deep navy for late sessions"],
+  ["synthwave", "Synthwave", "Chrome sun over a neon grid", "Mood"],
+  ["cyberpunk", "Cyberpunk", "Hazard yellow, clipped corners"],
+  ["sakura", "Sakura", "Cherry-blossom pastel"],
+  ["deep-sea", "Deep Sea", "Bioluminescent abyss"],
+  ["retro", "Retro Desktop", "Beveled 90s OS chrome"],
+  ["eink", "E-Ink", "Paper white, zero color"],
+];
+// A 4th field starts a new group; the first group is implicit.
+let group = "Signature";
+THEMES.forEach((t) => { if (t[3]) group = t[3]; t[3] = group; });
+function setTheme(id) {
+  if (!THEMES.some((t) => t[0] === id)) id = "amber";
+  document.documentElement.dataset.theme = id;
+  localStorage.setItem("pb-theme", id);
+  $("#themename").textContent = THEMES.find((t) => t[0] === id)[1];
+  document.querySelectorAll(".tcard").forEach((c) => c.classList.toggle("cur", c.dataset.theme === id));
+  updateFavicon();
+}
+$("#themes").innerHTML = `
+  <div class="thead"><input type="search" id="tfilter" placeholder="Filter ${THEMES.length} themes…" autocomplete="off">
+    <span class="hint"><b>T</b> / <b>⇧T</b> to cycle</span></div>
+  <div class="tgrid" id="tgrid">${THEMES.map(([id, name, desc, grp], i) => `
+    ${i === 0 || THEMES[i - 1][3] !== grp ? `<div class="tgroup" data-group="${grp}">${grp}</div>` : ""}
+    <button class="tcard" data-theme="${id}" data-group="${grp}" data-search="${(name + " " + desc + " " + grp).toLowerCase()}">
+      <div class="pv"><div class="pa"></div><div class="pl"><i></i><i></i></div></div>
+      <div class="nm">${name}<small>${desc}</small></div>
+    </button>`).join("")}
+    <div class="tnone" id="tnone" hidden>No themes match.</div>
+  </div>`;
+$("#tgrid").querySelectorAll(".tcard").forEach((c) => (c.onclick = () => setTheme(c.dataset.theme)));
+$("#tfilter").oninput = (e) => {
+  const q = e.target.value.trim().toLowerCase();
+  const visible = new Set();
+  document.querySelectorAll(".tcard").forEach((c) => {
+    const show = !q || c.dataset.search.includes(q);
+    c.hidden = !show;
+    if (show) visible.add(c.dataset.group);
+  });
+  document.querySelectorAll(".tgroup").forEach((g) => (g.hidden = !visible.has(g.dataset.group)));
+  $("#tnone").hidden = visible.size > 0;
+};
+$("#tfilter").onkeydown = (e) => {
+  if (e.key === "Enter") { const first = document.querySelector(".tcard:not([hidden])"); if (first) setTheme(first.dataset.theme); }
+  if (e.key === "Escape") $("#themes").classList.remove("open");
+};
+$("#themebtn").onclick = (e) => {
+  e.stopPropagation();
+  const open = $("#themes").classList.toggle("open");
+  if (open) document.querySelector(".tcard.cur")?.scrollIntoView({ block: "center" });
+};
+document.addEventListener("click", (e) => { if (!e.target.closest(".themewrap")) $("#themes").classList.remove("open"); });
+document.addEventListener("keydown", (e) => {
+  if (e.target.matches("input, select, textarea") || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.key === "Escape") $("#themes").classList.remove("open");
+  if (e.key === "t" || e.key === "T") {
+    const i = THEMES.findIndex((t) => t[0] === document.documentElement.dataset.theme);
+    setTheme(THEMES[(i + (e.shiftKey ? -1 : 1) + THEMES.length) % THEMES.length][0]);
+  }
+});
+
+// Favicon: an original playbot mark drawn in the current theme's colors —
+// equalizer bars while playing, a play triangle otherwise. Redrawn on theme
+// change, play/pause, and when Ambient samples a new cover.
+const colorProbe = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+function solid(cssColor) {
+  // Normalize any CSS color (incl. color-mix/oklab) to a hex string.
+  colorProbe.clearRect(0, 0, 1, 1); colorProbe.fillStyle = "#000"; colorProbe.fillStyle = cssColor;
+  colorProbe.fillRect(0, 0, 1, 1);
+  const [r, g, b] = colorProbe.getImageData(0, 0, 1, 1).data;
+  return "#" + [r, g, b].map((v) => v.toString(16).padStart(2, "0")).join("");
+}
+let faviconKey = "";
+function updateFavicon() {
+  const cs = getComputedStyle(document.documentElement);
+  const fg = solid(cs.getPropertyValue("--accent").trim() || "#e9b949");
+  const ink = solid(cs.getPropertyValue("--accent-ink").trim() || "#000");
+  const playing = now?.state === "playing";
+  const key = fg + ink + playing;
+  if (key === faviconKey) return;
+  faviconKey = key;
+  const glyph = playing
+    ? `<rect x="9" y="13" width="3" height="7" rx="1.5" fill="${ink}"/><rect x="14.5" y="9" width="3" height="15" rx="1.5" fill="${ink}"/><rect x="20" y="11" width="3" height="11" rx="1.5" fill="${ink}"/>`
+    : `<path d="M13 9.5v13l10.5-6.5z" fill="${ink}"/>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><circle cx="16" cy="16" r="15" fill="${fg}"/>${glyph}</svg>`;
+  $("#favicon").href = "data:image/svg+xml," + encodeURIComponent(svg);
+}
+
+// Album art drives the blurred backdrop (Glass, Ambient) and Ambient's palette.
+let artUrl = null;
+function setArtwork(url) {
+  if (url === artUrl) return;
+  artUrl = url;
+  $("#backdrop").style.backgroundImage = url ? `url("${url}")` : "none";
+  if (url) sampleArtColors(url);
+}
+function sampleArtColors(url) {
+  const img = new Image();
+  img.crossOrigin = "anonymous"; // i.scdn.co sends Access-Control-Allow-Origin: *
+  img.onload = () => {
+    if (url !== artUrl) return;
+    try {
+      const n = 24, c = document.createElement("canvas"); c.width = c.height = n;
+      const ctx = c.getContext("2d", { willReadFrequently: true }); ctx.drawImage(img, 0, 0, n, n);
+      const px = ctx.getImageData(0, 0, n, n).data;
+      let avg = [0, 0, 0], best = null, bestScore = -1;
+      for (let i = 0; i < px.length; i += 4) {
+        const [r, g, b] = [px[i], px[i + 1], px[i + 2]];
+        avg[0] += r; avg[1] += g; avg[2] += b;
+        const mx = Math.max(r, g, b), mn = Math.min(r, g, b), sat = mx ? (mx - mn) / mx : 0, lum = mx / 255;
+        const score = sat * (1 - Math.abs(lum - 0.7)); // vivid and fairly bright
+        if (score > bestScore) { bestScore = score; best = [r, g, b]; }
+      }
+      avg = avg.map((v) => Math.round(v / (px.length / 4)));
+      // Lift the accent so it reads on a dark background.
+      const lift = (rgb) => { const m = Math.max(...rgb, 1), k = Math.max(1, 200 / m); return rgb.map((v) => Math.min(255, Math.round(v * k))); };
+      const root = document.documentElement.style;
+      root.setProperty("--art-color", `rgb(${avg.join(",")})`);
+      root.setProperty("--art-accent", `rgb(${lift(bestScore > 0.15 ? best : avg).join(",")})`);
+      updateFavicon();
+    } catch { /* tainted canvas: keep defaults */ }
+  };
+  img.src = url;
+}
+
+// ── Tabs ────────────────────────────────────────────────────────────────
+const loaders = { library: loadLibrary, stats: loadStats };
+function showTab(name) {
+  document.querySelectorAll("nav button").forEach((b) => b.classList.toggle("active", b.dataset.tab === name));
+  document.querySelectorAll("section").forEach((s) => s.classList.toggle("active", s.id === name));
+  history.replaceState(null, "", "#" + name);
+  loaders[name]?.();
+}
+document.querySelectorAll("nav button").forEach((b) => (b.onclick = () => showTab(b.dataset.tab)));
+
+// ── Now playing ─────────────────────────────────────────────────────────
+const icons = {
+  prev: '<svg viewBox="0 0 24 24"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z"/></svg>',
+  next: '<svg viewBox="0 0 24 24"><path d="M16 6h2v12h-2zM6 18l8.5-6L6 6z"/></svg>',
+  play: '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>',
+  pause: '<svg viewBox="0 0 24 24"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>',
+};
+let now = null;            // last /api/now payload
+let renderedId = null;     // track id currently rendered
+const lyricsTried = new Set();
+let tickAt = 0;
+
+async function pollNow() {
+  try {
+    const data = await api("/api/now");
+    now = data; tickAt = Date.now();
+    renderNow();
+    const t = data.track;
+    if (t && t.lyrics == null && !lyricsTried.has(t.track_id)) {
+      lyricsTried.add(t.track_id);
+      fetchLyrics(t.track_id).then((u) => { if (now?.track?.track_id === u.track_id) { now.track.lyrics = u.lyrics; renderedId = null; renderNow(); } })
+        .catch((e) => toast("Lyrics: " + e.message));
+    }
+  } catch (e) {
+    now = { state: "error", error: e.message }; renderNow();
+  }
+}
+
+function renderNow() {
+  const el = $("#now"), t = now?.track;
+  updateFavicon();
+  setArtwork(t ? now.artwork_url : null);
+  if (!t) {
+    renderedId = null;
+    const msg = { not_running: "Spotify isn't running.", stopped: "Nothing is playing.", error: "Couldn't reach Spotify: " + esc(now?.error) }[now?.state] || "Nothing is playing.";
+    el.innerHTML = `<div class="empty">${msg}</div>`;
+    $("#mini").textContent = "";
+    return;
+  }
+  const playing = now.state === "playing";
+  $("#mini").textContent = `${playing ? "▶" : "❚❚"}  ${t.track_name} — ${t.artist_name}`;
+  document.title = `${t.track_name} · playbot`;
+  if (renderedId !== t.track_id) {
+    renderedId = t.track_id;
+    el.innerHTML = `
+      <div class="now">
+        <div class="art" id="art" style="background-image:url('${esc(now.artwork_url)}')"></div>
+        <div>
+          <h2 id="statelabel"></h2>
+          <div class="title">${esc(t.track_name)}</div>
+          <div class="artist">${esc(t.artist_name)}</div>
+          <div class="album">${esc(t.album_name)}</div>
+          <div class="progress"><div class="bar"><div id="pbar"></div></div>
+            <div class="times"><span id="pos"></span><span>${fmt(t.duration_ms)}</span></div></div>
+          <div class="controls">
+            <button data-act="previous" title="Previous">${icons.prev}</button>
+            <button data-act="playpause" class="play" id="ppbtn" title="Play/Pause"></button>
+            <button data-act="next" title="Next">${icons.next}</button>
+          </div>
+          <div class="meta">
+            <span>Plays logged: ${t.play_count ?? 0}</span>
+            ${t.release_date ? `<span>Released ${esc(t.release_date)}</span>` : ""}
+            <button class="btn" id="relyrics">Refetch lyrics</button>
+          </div>
+          <div class="lyrics" id="nowlyrics">${t.lyrics == null ? '<span class="muted">Fetching lyrics…</span>' : esc(lyr(t.lyrics))}</div>
+        </div>
+      </div>`;
+    el.querySelectorAll("[data-act]").forEach((b) => (b.onclick = () => control(b.dataset.act)));
+    $("#relyrics").onclick = async (ev) => {
+      ev.target.disabled = true;
+      try { const u = await fetchLyrics(t.track_id); $("#nowlyrics").textContent = lyr(u.lyrics); }
+      catch (e) { toast("Lyrics: " + e.message); }
+      ev.target.disabled = false;
+    };
+  }
+  $("#statelabel").textContent = playing ? "Now playing" : "Paused";
+  $("#ppbtn").innerHTML = playing ? icons.pause : icons.play;
+  $("#art").classList.toggle("spinning", playing);
+  tickProgress();
+}
+
+function tickProgress() {
+  if (!now?.track || !$("#pbar")) return;
+  const elapsed = now.state === "playing" ? Date.now() - tickAt : 0;
+  const pos = Math.min(now.position_ms + elapsed, now.track.duration_ms);
+  $("#pbar").style.width = (now.track.duration_ms ? (pos / now.track.duration_ms) * 100 : 0) + "%";
+  $("#pos").textContent = fmt(pos);
+}
+
+async function control(action) {
+  try { await api(`/api/control/${action}`, { method: "POST" }); setTimeout(pollNow, 250); }
+  catch (e) { toast(e.message); }
+}
+const fetchLyrics = (id) => api(`/api/track/${enc(id)}/lyrics`, { method: "POST" });
+
+// ── Library ─────────────────────────────────────────────────────────────
+let selected = null, searchTimer = null;
+async function loadLibrary() {
+  const q = $("#q").value, sort = $("#sort").value;
+  try {
+    const data = await api(`/api/tracks?q=${enc(q)}&sort=${sort}`);
+    $("#libcount").textContent = q ? `${data.tracks.length} of ${data.total}` : `${data.total} tracks`;
+    $("#list").innerHTML = data.tracks.length
+      ? data.tracks.map((t) => `
+        <div class="row ${t.track_id === selected ? "sel" : ""}" data-id="${esc(t.track_id)}">
+          <div><div class="t">${esc(t.track_name)}${t.has_lyrics ? '<span class="dot" title="Lyrics cached"></span>' : ""}</div>
+          <div class="a">${esc([t.artist_name, t.album_name].filter(Boolean).join(" · "))}</div></div>
+          <div class="d">${fmt(t.duration_ms)}</div>
+        </div>`).join("")
+      : `<div class="empty">${q ? "No matches." : "Library is empty — play something!"}</div>`;
+    $("#list").querySelectorAll(".row").forEach((r) => (r.onclick = () => selectTrack(r.dataset.id)));
+  } catch (e) { toast(e.message); }
+}
+$("#q").oninput = () => { clearTimeout(searchTimer); searchTimer = setTimeout(loadLibrary, 150); };
+$("#sort").onchange = loadLibrary;
+
+async function selectTrack(id) {
+  selected = id;
+  document.querySelectorAll(".row").forEach((r) => r.classList.toggle("sel", r.dataset.id === id));
+  const d = $("#detail");
+  try {
+    const t = await api(`/api/track/${enc(id)}`);
+    d.innerHTML = `
+      <div class="title">${esc(t.track_name)}</div>
+      <div class="artist">${esc(t.artist_name)}</div>
+      <div class="album">${esc(t.album_name)}</div>
+      <div class="meta">
+        <span>${fmt(t.duration_ms)}</span><span>Plays logged: ${t.play_count}</span>
+        <button class="btn" id="getlyrics">${t.lyrics == null ? "Fetch lyrics" : "Refetch lyrics"}</button>
+      </div>
+      <div class="lyrics" id="detlyrics">${t.lyrics == null ? '<span class="muted">No lyrics cached.</span>' : esc(lyr(t.lyrics))}</div>`;
+    $("#getlyrics").onclick = async (ev) => {
+      ev.target.disabled = true; ev.target.textContent = "Fetching…";
+      try { const u = await fetchLyrics(id); if (selected === id) { $("#detlyrics").textContent = lyr(u.lyrics); ev.target.textContent = "Refetch lyrics"; } loadLibrary(); }
+      catch (e) { toast("Lyrics: " + e.message); ev.target.textContent = "Fetch lyrics"; }
+      ev.target.disabled = false;
+    };
+  } catch (e) { d.innerHTML = `<div class="muted">${esc(e.message)}</div>`; }
+}
+
+// ── Stats ───────────────────────────────────────────────────────────────
+async function loadStats() {
+  const days = $("#days").value, body = $("#statsbody");
+  try {
+    const s = await api(`/api/stats?days=${days}`);
+    if (!s.top_tracks.length) {
+      body.innerHTML = `<div class="empty">No listening data yet.<br><br>Run <code>pb --daemon</code> in the background to start logging plays.</div>`;
+      return;
+    }
+    const daily = [...s.daily_ms].reverse(); // oldest → newest
+    const max = Math.max(...daily.map((d) => d[1]), 1);
+    body.innerHTML = `
+      <div class="grid2">
+        <div class="card surface"><h2>Top tracks</h2><ol class="rank">${s.top_tracks.map((ts) =>
+          `<li><span>${esc(ts.track.track_name)} <span class="muted">— ${esc(ts.track.artist_name)}</span></span><span class="v">${ts.play_count}× · ${fmtLong(ts.total_ms)}</span></li>`).join("")}</ol></div>
+        <div class="card surface"><h2>Top artists</h2><ol class="rank">${s.top_artists.map((a) =>
+          `<li><span>${a.artist_name ? esc(a.artist_name) : '<span class="muted">Unknown (podcasts)</span>'}</span><span class="v">${fmtLong(a.total_ms)}</span></li>`).join("")}</ol></div>
+      </div>
+      <div class="card surface" style="margin-top:28px"><h2>Daily listening</h2>
+        <div class="days">${daily.map(([d, ms]) => `<div style="height:${(ms / max) * 100}%" title="${esc(d)}: ${fmtLong(ms)}"></div>`).join("")}</div>
+        <div class="daylabels"><span>${esc(daily[0][0])}</span><span>${esc(daily[daily.length - 1][0])}</span></div>
+      </div>`;
+  } catch (e) { toast(e.message); }
+}
+$("#days").onchange = loadStats;
+
+// ── Boot ────────────────────────────────────────────────────────────────
+setTheme(document.documentElement.dataset.theme);
+pollNow();
+setInterval(pollNow, 3000);
+setInterval(tickProgress, 1000);
+const initial = location.hash.slice(1);
+if (["now", "library", "stats"].includes(initial)) showTab(initial);
+</script>
+</body>
+</html>
